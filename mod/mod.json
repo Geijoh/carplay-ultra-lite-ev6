@@ -36,7 +36,8 @@
     },
     "native": {
       "libCarPlayCore.so": [
-        "recipes/carplay-climate-m1.recipe"
+        "recipes/carplay-climate-m1.recipe",
+        "recipes/carplay-climate-m1-ef49c09b.recipe"
       ]
     }
   },
