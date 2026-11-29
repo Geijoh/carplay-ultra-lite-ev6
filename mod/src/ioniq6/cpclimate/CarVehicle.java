@@ -130,15 +130,19 @@ final class CarVehicle extends Thread implements VehiclePage.Listener {
      * The page's fixed schema. The legacy have argument no longer removes optional rows: their IDs must
      * match tools/MkVspi.java even when an optional app is absent. Actions still use the installed-app lookup.
      */
+    /** false on a car without a traction battery: its page has no battery, range or charging rows (their iids stay unused) */
+    static volatile boolean electric = true;
     static VehiclePage describe(VehiclePage page, String model, java.util.Set<String> have, boolean lightsOn) {
         page.sectionName(S_CAR, model);
         page.tile(S_CAR, "car").tile(S_LIGHTS, "lightbulb").tile(S_OPEN, "square.grid.2x2");
         // Keep the complete schema even when an optional app is absent. Removing rows changes the iids
         // the phone cached at connect, putting e.g. odometer values under the range label.
         page.button(S_CAR, "open_home", "Car home screen", "house");
-        page.line(S_CAR, "battery", "Battery", "battery.100");
-        page.toggle(S_CAR, "precondition", "Battery preconditioning", "thermometer.medium", false);
-        page.line(S_CAR, "range", "Range", "gauge");
+        if (electric) {
+            page.line(S_CAR, "battery", "Battery", "battery.100");
+            page.toggle(S_CAR, "precondition", "Battery preconditioning", "thermometer.medium", false);
+            page.line(S_CAR, "range", "Range", "gauge");
+        }
         page.line(S_CAR, "odometer", "Odometer", "speedometer");
         page.toggle(S_LIGHTS, "lights", "Lights follow the music", "light.max", lightsOn);
         page.button(S_LIGHTS, "open_lights", "Light Vibes", "slider.horizontal.3");
@@ -162,17 +166,19 @@ final class CarVehicle extends Thread implements VehiclePage.Listener {
                 { "charge_range", "Range", "gauge" }, { "charge_connection", "Connection", "powerplug" },
                 { "charge_power", "Charging power", "bolt" }, { "charge_remaining", "Time remaining", "clock" },
                 { "charge_conditioning", "Battery conditioning", "thermometer.medium" }, { "charge_data", "Charging data", "info.circle" } };
-        for (String[] row : charging) page.line(S_CHARGING, row[0], row[1], row[2]);
-        page.button(S_CHARGING, "charge_port_open", "Open charge port", "powerplug");
-        page.button(S_CHARGING, "charge_port_close", "Close charge port", "powerplug");
-        page.line(S_CHARGING, "charge_port_request", "Charge-port request", "info.circle");
+        if (electric) {
+            for (String[] row : charging) page.line(S_CHARGING, row[0], row[1], row[2]);
+            page.button(S_CHARGING, "charge_port_open", "Open charge port", "powerplug");
+            page.button(S_CHARGING, "charge_port_close", "Close charge port", "powerplug");
+            page.line(S_CHARGING, "charge_port_request", "Charge-port request", "info.circle");
+        }
         page.pinSection(S_CAR, VehiclePage.BASE).pinSection(S_LIGHTS, VehiclePage.BASE + 16)
                 .pinSection(S_OPEN, VehiclePage.BASE + 32).pinSection(S_COMFORT, VehiclePage.BASE + 0x1000)
                 .pinSection(S_CHARGING, VehiclePage.BASE + 0x2000);
         for (int i = 0; i < LEGACY_ROWS.length; i++)
-            if (LEGACY_ROWS[i] != null) page.pinItem(LEGACY_ROWS[i], 20576L + 16L * i);
+            if (LEGACY_ROWS[i] != null && page.item(LEGACY_ROWS[i]) != null) page.pinItem(LEGACY_ROWS[i], 20576L + 16L * i);
         for (int i = 0; i < COMFORT_ROWS.length; i++) page.pinItem(COMFORT_ROWS[i], VehiclePage.BASE + 0x1100 + 16L * i);
-        for (int i = 0; i < CHARGING_ROWS.length; i++) page.pinItem(CHARGING_ROWS[i], VehiclePage.BASE + 0x2100 + 16L * i);
+        for (int i = 0; i < CHARGING_ROWS.length; i++) if (page.item(CHARGING_ROWS[i]) != null) page.pinItem(CHARGING_ROWS[i], VehiclePage.BASE + 0x2100 + 16L * i);
         return page;
     }
 

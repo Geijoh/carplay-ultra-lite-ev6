@@ -285,6 +285,22 @@ public class VehiclePageTest {
         check("preconditioning: an unknown indicator (-1) and no request shows off",
                 !CarVehicle.preconditionShown(-1, false, Long.MAX_VALUE, false));
 
+        check("model codes ending in EV are electric, a Santa Fe TM23 is not",
+                CarApi.electric("CVEV.USA.0000.V015.012.260507") && CarApi.electric("CEEV.USA.0000.V015.012.260507")
+                && !CarApi.electric("TM23.USA.0000.V016.010.260903") && !CarApi.electric(null) && !CarApi.electric("EV"));
+        check("CarPlay size follows the panel width: 83 % on a Santa Fe TM23, 100 % on the 12.3 inch panel or an unknown one",
+                CarApi.sizePercent("92,243") == 83 && CarApi.sizePercent("110,292") == 100 && CarApi.sizePercent("120,320") == 100
+                && CarApi.sizePercent("") == 100 && CarApi.sizePercent(null) == 100 && CarApi.sizePercent("x,y") == 100 && CarApi.sizePercent("0,10") == 50);
+        CarVehicle.electric = false;
+        VehiclePage fuel = CarVehicle.describe(new VehiclePage(), "Car", null, false);
+        CarVehicle.electric = true;
+        boolean kept = true;
+        for (VehiclePage.Item item : fuel.items()) kept &= complete.item(item.id) != null && complete.item(item.id).iid == item.iid;
+        check("a car without a traction battery has no battery, range or charging rows, and the other rows keep their identities",
+                kept && fuel.item("battery") == null && fuel.item("range") == null && fuel.item("precondition") == null
+                && fuel.item("charge_status") == null && fuel.item("charge_port_open") == null
+                && fuel.item("odometer").valueIid() == 20643 && fuel.item("wheel_heat") != null);
+
         VehicleState.page = null;
         System.out.println(fails == 0 ? "ALL OK" : fails + " FAILED");
         System.exit(fails == 0 ? 0 : 1);

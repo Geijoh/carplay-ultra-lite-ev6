@@ -18,6 +18,13 @@
       ],
       "region": "USA",
       "firmware": "260507"
+    },
+    {
+      "model": [
+        "TM23"
+      ],
+      "region": "USA",
+      "firmware": "260903"
     }
   ],
   "hooks": {

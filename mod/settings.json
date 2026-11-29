@@ -6,7 +6,19 @@
    "type": "toggle",
    "default": true,
    "title": "CarPlay Ultra",
-   "description": "The CarPlay theme (Aston Martin DBX look), its wallpapers and Themes page, and a climate panel per seat. Needs the E-GMP CarPlay EV Routing mod with its CarPlay theme on, and after turning it on: forget the car on the iPhone (Settings > General > CarPlay) and pair again. Off: CarPlay climate only, in the classic CarPlay layout; then also turn the EV Routing mod's CarPlay theme off, or CarPlay can stay black. Restart the head unit afterwards.",
+   "description": "The CarPlay theme (Aston Martin DBX look), its wallpapers and Themes page, and a climate panel per seat. Electric (E-GMP) cars only; on other cars it stays off. Needs the E-GMP CarPlay EV Routing mod with its CarPlay theme on, and after turning it on: forget the car on the iPhone (Settings > General > CarPlay) and pair again. Off: CarPlay climate only, in the classic CarPlay layout; then also turn the EV Routing mod's CarPlay theme off, or CarPlay can stay black. Restart the head unit afterwards.",
+   "apply": "restart"
+  },
+  {
+   "key": "dock_position",
+   "type": "choice",
+   "default": "bottom",
+   "title": "CarPlay dock position",
+   "description": "Bottom: the dock has the climate bar (a temperature at each end). Side: CarPlay's usual dock at the screen's edge, without the climate bar; choose it if the clock, signal and battery are hidden behind the dock's app icons. Restart the head unit afterwards.",
+   "options": [
+    {"value": "bottom", "title": "Bottom, with the climate bar"},
+    {"value": "side", "title": "Side, without the climate bar"}
+   ],
    "apply": "restart"
   },
   {

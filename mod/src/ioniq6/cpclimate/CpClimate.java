@@ -42,7 +42,7 @@ public final class CpClimate extends ModEntry {
     static final long COPY_DELAY_MS = 5000;
     static final int MAX_LINES = 600;
     /** log entries copied into HMG-API's saved log: the patched SETUP log, ours, DiPO's stream refusals */
-    static final String[] MARKS = { "Setting up session", "cp-climate", "Unsupported stream type" };
+    static final String[] MARKS = { "Setting up session", "cp-climate", "Unsupported stream type", "session ended" };
 
     static ModContext mod;
     static File guard;
@@ -67,6 +67,7 @@ public final class CpClimate extends ModEntry {
     public void appLoaded(ModContext m, LoadedApp app) {
         IntakeLearning.appLoaded(m, app);
         StockTrace.install(m, app);
+        if ("com.tcc.iap2server".equals(app.packageName)) registerTheme(m);
         if (!DIPO.equals(app.packageName)) return;
         mod = m;
         final android.content.Context context = app.context;
@@ -92,21 +93,30 @@ public final class CpClimate extends ModEntry {
             starts.add(System.currentTimeMillis());
             save(starts);
             // Preserve the existing theme profile and EV6-tested command paths.
-            boolean ultra = m.settingBoolean("carplay_ultra", true);
-            writeSize(dir, "100");
-            writeDock(dir, "1");                                  // the bottom dock with the climate bar
+            // The theme needs the E-GMP EV Routing mod; with it on, a Santa Fe TM23's CarPlay session ended a second after its start.
+            boolean electric = CarApi.electric(IntakeLearning.product());
+            CarVehicle.electric = electric;
+            // test aid for a car that isn't electric (hand-set files/cpc-ultra-test): 1 the virtual cluster alone,
+            // 2 with the feature bits, 3 all of the theme's parts
+            int test = electric ? 0 : ultraTest(dir);
+            if (test > 0) m.log("CarPlay Ultra test step " + test + " (files/cpc-ultra-test)");
+            boolean ultra = m.settingBoolean("carplay_ultra", true) && (electric || test == 3);
+            final boolean cluster = ultra || test > 0;
+            if (!electric) m.log("not an electric car: CarPlay Ultra theme, battery and charging rows, and vehicle notifications off");
+            writeSize(dir, String.valueOf(CarApi.sizePercent(property("ro.product.opt.lcdsize"))));
+            writeDock(dir, "side".equals(m.settingString("dock_position", "bottom")) ? "2" : "1"); // bottom: the dock with the climate bar
             writeVersion(dir, "950");                             // receiver version 950.7.1 in /info
             writeFlag(dir, "cpc-extras", true, "LIVI display extras");
             writeCluster(dir, "full");                            // the instrument panel with its plugin (climate overlay)
             writeWide(dir, "0");
-            writeUltra(dir, ultra ? 2 : 0);                       // virtual cluster + the theme's display names
+            writeUltra(dir, ultra ? 2 : cluster ? 1 : 0);                       // virtual cluster + the theme's display names
             boolean iapBridge = false, iap = false;               // iAP over CarPlay: an experiment, off
             writeFlag(dir, "cpc-iap", false, "iAPChannel");
             VehicleState.variant = ultra ? "DBX" : "";            // the theme's vehicle (Aston Martin DBX)
             boolean uiSync = ultra;                               // the theme's layouts, palettes and wallpapers
             writeFlag(dir, "cpc-uisync", uiSync, "uiSync (CarPlay theme layouts and palettes)");
-            writeFeatures(dir, ultra ? "livi_all" : "off");
-            writeFlag(dir, "cpc-xfeat", ultra, "/info enhancedRequestCarUI");
+            writeFeatures(dir, ultra || test == 2 ? "livi_all" : "off");
+            writeFlag(dir, "cpc-xfeat", ultra || test == 2, "/info enhancedRequestCarUI");
             int extraBits = m.settingBoolean("video_playback", false) ? 1 : 0;
             VehicleDescription.seatCooling = m.settingBoolean("native_seat_cooling", true);
             VehicleDescription.wheelHeat = m.settingBoolean("native_wheel_heat", true);
@@ -130,7 +140,7 @@ public final class CpClimate extends ModEntry {
             VehicleState.mediaControls = media;
             ChargingReader.configuredPowerUnit = m.settingString("charging_power_unit", "unverified");
             ChargingReader.configuredTimeUnit = m.settingString("charging_time_unit", "unverified");
-            VehicleEvents.enabled = m.settingBoolean("vehicle_notifications", true);
+            VehicleEvents.enabled = electric && m.settingBoolean("vehicle_notifications", true);
             VehicleState[] state = new VehicleState[1];
             VsChannel[] lanes = new VsChannel[2];
             for (int lane = 0; lane < 2; lane++) lanes[lane] = new VsChannel(lane, dir, log, state, lanes);
@@ -165,7 +175,7 @@ public final class CpClimate extends ModEntry {
                 audio.start();
             }
             // the Ultra experiment: the virtual cluster's video goes here and is thrown away
-            if (ultra) new ClusterSink(log).start();
+            if (cluster) new ClusterSink(log).start();
             VideoUi.out = log;
             VideoUi.enabled = (extraBits & 1) != 0;
             if (VideoUi.enabled) {
@@ -293,6 +303,11 @@ public final class CpClimate extends ModEntry {
 
     /** Called by the optional player through its narrow reflection bridge. */
     public static boolean videoAllowed() { return VideoUi.enabled && ParkedVideo.allowed(); }
+
+    static String property(String name) {
+        try { return (String) Class.forName("android.os.SystemProperties").getMethod("get", String.class).invoke(null, name); }
+        catch (Throwable missing) { return ""; }
+    }
 
     /** the CarPlay size setting, for the native /info hook (files/cpc-size, 50-100 %) */
     static void writeSize(File dir, String size) {
@@ -427,6 +442,33 @@ public final class CpClimate extends ModEntry {
         } catch (Exception e) {
             f.delete();
         }
+    }
+
+    /**
+     * Test step 3 on a car that isn't electric: names the theme to the phone through the wireless mod's
+     * identification service (the electric cars get it from the EV Routing mod). In iap2server, where that
+     * mod builds the identification. Reflection: its classes are not on this mod's compile path.
+     */
+    static void registerTheme(ModContext m) {
+        if (CarApi.electric(IntakeLearning.product()) || ultraTest(new File("/data/data/" + DIPO + "/files")) != 3) return;
+        try {
+            Object identity = m.use("wireless-carplay-aa", "carplay-identification");
+            ClassLoader cl = identity.getClass().getClassLoader();
+            Class<?> theme = cl.loadClass("hmgapi.mods.wireless.api.CarPlayIdentification$ThemeIdentity");
+            cl.loadClass("hmgapi.mods.wireless.api.CarPlayIdentification").getMethod("registerTheme", String.class, theme)
+                    .invoke(identity, m.id, theme.getConstructor(String.class, long.class, String.class).newInstance("44C9FA31EC", 985L, "19.0"));
+            m.log("CarPlay theme 44C9FA31EC:985:19.0 registered with wireless-carplay-aa (test)");
+        } catch (Throwable t) {
+            m.error("CarPlay theme not registered", t);
+        }
+    }
+
+    /** files/cpc-ultra-test: 1, 2 or 3; 0 if absent or anything else */
+    static int ultraTest(File dir) {
+        try {
+            java.io.FileReader r = new java.io.FileReader(new File(dir, "cpc-ultra-test"));
+            try { int c = r.read() - '0'; return c >= 1 && c <= 3 ? c : 0; } finally { r.close(); }
+        } catch (Exception absent) { return 0; }
     }
 
     /** the Ultra experiment for the native hooks (files/cpc-ultra: 1 virtual cluster, 2 with the theme's display ids) */

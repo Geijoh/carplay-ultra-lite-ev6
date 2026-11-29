@@ -454,7 +454,8 @@ final class CarClimate extends Thread implements VehicleState.Car {
         r.ac = status(F_AC);
         r.defrost = status(F_DEFROST);
         r.intake = status(F_INTAKE);
-        intakeState = r.intake == 1 ? 1 : r.intake == 2 ? 2 : -1;
+        // a Santa Fe TM23 reports fresh air as 0 (seen 2026-11-29); the electric cars as 2
+        intakeState = r.intake == 1 ? 1 : r.intake == 2 || (r.intake == 0 && !CarVehicle.electric) ? 2 : -1;
         intake.feedback(intakeState);
         r.fan = status(F_FAN);
         r.mode = status(F_MODE);
