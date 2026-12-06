@@ -93,32 +93,30 @@ public final class CpClimate extends ModEntry {
             starts.add(System.currentTimeMillis());
             save(starts);
             // Preserve the existing theme profile and EV6-tested command paths.
-            // The theme needs the E-GMP EV Routing mod; with it on, a Santa Fe TM23's CarPlay session ended a second after its start.
+            // The theme needs a CarPlayStartSession: from the E-GMP EV Routing mod on electric cars, from
+            // wireless-carplay-aa on the others. Without it a Santa Fe TM23's themed session ended at its start.
             boolean electric = CarApi.electric(IntakeLearning.product());
             CarVehicle.electric = electric;
-            // test aid for a car that isn't electric (hand-set files/cpc-ultra-test): 1 the virtual cluster alone,
-            // 2 with the feature bits, 3 all of the theme's parts
-            int test = electric ? 0 : ultraTest(dir);
-            if (test > 0) m.log("CarPlay Ultra test step " + test + " (files/cpc-ultra-test)");
             // a car that isn't electric has no EV Routing mod to start the theme: opt-in, with wireless-carplay-aa's start session
             boolean ultra = m.settingBoolean("carplay_ultra", true)
-                    && (electric || test == 3 || m.settingBoolean("carplay_ultra_other_cars", false));
-            final boolean cluster = ultra || test > 0;
-            if (!electric) m.log("not an electric car: CarPlay Ultra theme, battery and charging rows, and vehicle notifications off");
+                    && (electric || m.settingBoolean("carplay_ultra_other_cars", false));
+            final boolean cluster = ultra;
+            if (!electric) m.log("not an electric car: battery and charging rows and vehicle notifications off, CarPlay Ultra theme "
+                    + (ultra ? "on (carplay_ultra_other_cars)" : "off"));
             writeSize(dir, String.valueOf(CarApi.sizePercent(property("ro.product.opt.lcdsize"))));
             writeDock(dir, "side".equals(m.settingString("dock_position", "bottom")) ? "2" : "1"); // bottom: the dock with the climate bar
             writeVersion(dir, "950");                             // receiver version 950.7.1 in /info
             writeFlag(dir, "cpc-extras", true, "LIVI display extras");
             writeCluster(dir, "full");                            // the instrument panel with its plugin (climate overlay)
             writeWide(dir, "0");
-            writeUltra(dir, ultra ? 2 : cluster ? 1 : 0);                       // virtual cluster + the theme's display names
+            writeUltra(dir, ultra ? 2 : 0);                       // virtual cluster + the theme's display names
             boolean iapBridge = false, iap = false;               // iAP over CarPlay: an experiment, off
             writeFlag(dir, "cpc-iap", false, "iAPChannel");
             VehicleState.variant = ultra ? "DBX" : "";            // the theme's vehicle (Aston Martin DBX)
             boolean uiSync = ultra;                               // the theme's layouts, palettes and wallpapers
             writeFlag(dir, "cpc-uisync", uiSync, "uiSync (CarPlay theme layouts and palettes)");
-            writeFeatures(dir, ultra || test == 2 ? "livi_all" : "off");
-            writeFlag(dir, "cpc-xfeat", ultra || test == 2, "/info enhancedRequestCarUI");
+            writeFeatures(dir, ultra ? "livi_all" : "off");
+            writeFlag(dir, "cpc-xfeat", ultra, "/info enhancedRequestCarUI");
             int extraBits = m.settingBoolean("video_playback", false) ? 1 : 0;
             VehicleDescription.seatCooling = m.settingBoolean("native_seat_cooling", true);
             VehicleDescription.wheelHeat = m.settingBoolean("native_wheel_heat", true);
@@ -447,14 +445,13 @@ public final class CpClimate extends ModEntry {
     }
 
     /**
-     * Test step 3 on a car that isn't electric: names the theme to the phone through the wireless mod's
+     * CarPlay Ultra on a car that isn't electric: names the theme to the phone through the wireless mod's
      * identification service (the electric cars get it from the EV Routing mod). In iap2server, where that
      * mod builds the identification. Reflection: its classes are not on this mod's compile path.
      */
     static void registerTheme(ModContext m) {
         if (CarApi.electric(IntakeLearning.product())) return;                 // the EV Routing mod registers it there
-        boolean setting = m.settingBoolean("carplay_ultra", true) && m.settingBoolean("carplay_ultra_other_cars", false);
-        if (!setting && ultraTest(new File("/data/data/" + DIPO + "/files")) != 3) return;
+        if (!m.settingBoolean("carplay_ultra", true) || !m.settingBoolean("carplay_ultra_other_cars", false)) return;
         try {
             Object identity = m.use("wireless-carplay-aa", "carplay-identification");
             ClassLoader cl = identity.getClass().getClassLoader();
@@ -465,14 +462,6 @@ public final class CpClimate extends ModEntry {
         } catch (Throwable t) {
             m.error("CarPlay theme not registered", t);
         }
-    }
-
-    /** files/cpc-ultra-test: 1, 2 or 3; 0 if absent or anything else */
-    static int ultraTest(File dir) {
-        try {
-            java.io.FileReader r = new java.io.FileReader(new File(dir, "cpc-ultra-test"));
-            try { int c = r.read() - '0'; return c >= 1 && c <= 3 ? c : 0; } finally { r.close(); }
-        } catch (Exception absent) { return 0; }
     }
 
     /** the Ultra experiment for the native hooks (files/cpc-ultra: 1 virtual cluster, 2 with the theme's display ids) */

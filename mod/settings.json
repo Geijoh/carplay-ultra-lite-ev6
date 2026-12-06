@@ -6,7 +6,7 @@
    "type": "toggle",
    "default": true,
    "title": "CarPlay Ultra",
-   "description": "The CarPlay theme (Aston Martin DBX look), its wallpapers and Themes page, and a climate panel per seat. Electric (E-GMP) cars only; on other cars it stays off. Needs the E-GMP CarPlay EV Routing mod with its CarPlay theme on, and after turning it on: forget the car on the iPhone (Settings > General > CarPlay) and pair again. Off: CarPlay climate only, in the classic CarPlay layout; then also turn the EV Routing mod's CarPlay theme off, or CarPlay can stay black. Restart the head unit afterwards.",
+   "description": "The CarPlay theme (Aston Martin DBX look), its wallpapers and Themes page, and a climate panel per seat. On electric (E-GMP) cars it needs the E-GMP CarPlay EV Routing mod with its CarPlay theme on; on other cars it stays off unless the next setting is on. In both cases, after turning it on: forget the car on the iPhone (Settings > General > CarPlay) and pair again. Off: CarPlay climate only, in the classic CarPlay layout; then also turn the EV Routing mod's CarPlay theme off, or CarPlay can stay black. Restart the head unit afterwards.",
    "apply": "restart"
   },
   {
