@@ -100,7 +100,9 @@ public final class CpClimate extends ModEntry {
             // 2 with the feature bits, 3 all of the theme's parts
             int test = electric ? 0 : ultraTest(dir);
             if (test > 0) m.log("CarPlay Ultra test step " + test + " (files/cpc-ultra-test)");
-            boolean ultra = m.settingBoolean("carplay_ultra", true) && (electric || test == 3);
+            // a car that isn't electric has no EV Routing mod to start the theme: opt-in, with wireless-carplay-aa's start session
+            boolean ultra = m.settingBoolean("carplay_ultra", true)
+                    && (electric || test == 3 || m.settingBoolean("carplay_ultra_other_cars", false));
             final boolean cluster = ultra || test > 0;
             if (!electric) m.log("not an electric car: CarPlay Ultra theme, battery and charging rows, and vehicle notifications off");
             writeSize(dir, String.valueOf(CarApi.sizePercent(property("ro.product.opt.lcdsize"))));
@@ -450,14 +452,16 @@ public final class CpClimate extends ModEntry {
      * mod builds the identification. Reflection: its classes are not on this mod's compile path.
      */
     static void registerTheme(ModContext m) {
-        if (CarApi.electric(IntakeLearning.product()) || ultraTest(new File("/data/data/" + DIPO + "/files")) != 3) return;
+        if (CarApi.electric(IntakeLearning.product())) return;                 // the EV Routing mod registers it there
+        boolean setting = m.settingBoolean("carplay_ultra", true) && m.settingBoolean("carplay_ultra_other_cars", false);
+        if (!setting && ultraTest(new File("/data/data/" + DIPO + "/files")) != 3) return;
         try {
             Object identity = m.use("wireless-carplay-aa", "carplay-identification");
             ClassLoader cl = identity.getClass().getClassLoader();
             Class<?> theme = cl.loadClass("hmgapi.mods.wireless.api.CarPlayIdentification$ThemeIdentity");
             cl.loadClass("hmgapi.mods.wireless.api.CarPlayIdentification").getMethod("registerTheme", String.class, theme)
                     .invoke(identity, m.id, theme.getConstructor(String.class, long.class, String.class).newInstance("44C9FA31EC", 985L, "19.0"));
-            m.log("CarPlay theme 44C9FA31EC:985:19.0 registered with wireless-carplay-aa (test)");
+            m.log("CarPlay theme 44C9FA31EC:985:19.0 registered with wireless-carplay-aa");
         } catch (Throwable t) {
             m.error("CarPlay theme not registered", t);
         }

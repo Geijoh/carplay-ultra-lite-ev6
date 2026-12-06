@@ -10,6 +10,14 @@
    "apply": "restart"
   },
   {
+   "key": "carplay_ultra_other_cars",
+   "type": "toggle",
+   "default": false,
+   "title": "CarPlay Ultra on cars that aren't electric",
+   "description": "Experimental; seen working on a Santa Fe TM23 (USA 260903) with wireless CarPlay. Turns CarPlay Ultra on for a car without the E-GMP CarPlay EV Routing mod. Needs CarPlay Ultra on, and the Wireless CarPlay mod with both Shared CarPlay identity and CarPlay start session on: without them CarPlay does not start. Afterwards forget the car on the iPhone (Settings > General > CarPlay) and pair again. Restart the head unit afterwards.",
+   "apply": "restart"
+  },
+  {
    "key": "dock_position",
    "type": "choice",
    "default": "bottom",
