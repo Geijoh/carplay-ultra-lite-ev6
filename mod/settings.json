@@ -129,6 +129,14 @@
    "apply": "restart"
   },
   {
+   "key": "carplay_no_climate_popup",
+   "type": "toggle",
+   "default": false,
+   "title": "No climate pop-up in CarPlay (experiment)",
+   "description": "While CarPlay is on the screen, the head unit's own climate pop-up (temperature, fan and the like) is not shown, since CarPlay shows the change itself. Everywhere else the pop-up shows as always. Tested on a Santa Fe TM23 only; the seat heating pop-up is not covered. Restart the head unit afterwards.",
+   "apply": "restart"
+  },
+  {
    "key": "adb_keepalive",
    "type": "toggle",
    "default": false,

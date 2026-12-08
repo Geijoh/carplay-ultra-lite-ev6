@@ -67,6 +67,7 @@ public final class CpClimate extends ModEntry {
     public void appLoaded(ModContext m, LoadedApp app) {
         IntakeLearning.appLoaded(m, app);
         StockTrace.install(m, app);
+        ClimatePopup.install(m, app);
         if ("com.tcc.iap2server".equals(app.packageName)) registerTheme(m);
         if (!DIPO.equals(app.packageName)) return;
         mod = m;
@@ -97,6 +98,7 @@ public final class CpClimate extends ModEntry {
             // wireless-carplay-aa on the others. Without it a Santa Fe TM23's themed session ended at its start.
             boolean electric = CarApi.electric(IntakeLearning.product());
             CarVehicle.electric = electric;
+            ClimateMap.zeroIsFresh = !electric;
             // a car that isn't electric has no EV Routing mod to start the theme: opt-in, with wireless-carplay-aa's start session
             boolean ultra = m.settingBoolean("carplay_ultra", true)
                     && (electric || m.settingBoolean("carplay_ultra_other_cars", false));
